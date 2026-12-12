@@ -1,4 +1,4 @@
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 
 import pytest
 
@@ -7,7 +7,6 @@ from config import load_config
 GOOD_CONFIG = """
 [date_range]
 start_date = 2024-01-01
-end_date = 2024-12-31
 
 [tiingo]
 symbols = ["NVDA"]
@@ -38,17 +37,15 @@ def test_good_config_loads(tmp_path):
     assert config.max_invalid_share == 0.05
 
 
-def test_start_after_end_fails(tmp_path):
-    text = GOOD_CONFIG.replace("start_date = 2024-01-01", "start_date = 2025-01-01")
-    path = write_config(tmp_path, text)
+def test_end_date_is_yesterday(tmp_path):
+    config = load_config(write_config(tmp_path, GOOD_CONFIG))
 
-    with pytest.raises(ValueError, match="is after end_date"):
-        load_config(path)
+    assert config.end_date == datetime.now(UTC).date() - timedelta(days=1)
 
 
-def test_end_date_today_fails(tmp_path):
+def test_start_date_today_fails(tmp_path):
     today = datetime.now(UTC).date()
-    text = GOOD_CONFIG.replace("end_date = 2024-12-31", f"end_date = {today}")
+    text = GOOD_CONFIG.replace("start_date = 2024-01-01", f"start_date = {today}")
     path = write_config(tmp_path, text)
 
     with pytest.raises(ValueError, match="must be before today"):

@@ -6,6 +6,7 @@ from datetime import UTC, date, datetime, timedelta
 import requests
 
 from config import PROJECT_ROOT, load_config
+from load_raw import load_all_coinbase
 from logging_setup import setup_logging
 
 RAW_DIR = PROJECT_ROOT / "data" / "raw" / "coinbase"
@@ -60,21 +61,31 @@ def fetch_product(product_id: str, start_date: date, end_date: date) -> int:
     return total_rows
 
 
+def first_missing_day(product_id: str, start_date: date) -> date:
+    """The day after the newest stored day, or start_date if nothing is stored yet."""
+    # shortcut: moving start_date earlier later does not backfill, delete data/raw/coinbase to refetch
+    try:
+        return load_all_coinbase(product_id)["date"].max().date() + timedelta(days=1)
+    except FileNotFoundError:
+        return start_date
+
+
 def main() -> int:
     """Fetch every configured Coinbase product. Return the process exit code."""
     setup_logging()
 
     config = load_config()
     logger.info(
-        "Fetching %d Coinbase product(s) from %s to %s",
-        len(config.coinbase_products),
-        config.start_date,
-        config.end_date,
+        "Fetching %d Coinbase product(s) up to %s", len(config.coinbase_products), config.end_date
     )
 
     for product_id in config.coinbase_products:
+        start = first_missing_day(product_id, config.start_date)
+        if start > config.end_date:
+            logger.info("%s: already up to date", product_id)
+            continue
         try:
-            fetch_product(product_id, config.start_date, config.end_date)
+            fetch_product(product_id, start, config.end_date)
         except requests.exceptions.HTTPError as e:
             logger.error("%s: %s", product_id, e)
             logger.error("%s: response body: %s", product_id, e.response.text)

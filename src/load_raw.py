@@ -40,16 +40,17 @@ def latest_tiingo_file(symbol: str) -> Path:
         raise FileNotFoundError(f"No Tiingo files found for symbol {symbol}")
     return files[-1]
 
-def latest_coinbase_run(product_id: str) -> Path:
-    """Return the newest complete (_SUCCESS) Coinbase run directory"""
+def coinbase_runs(product_id: str) -> list[Path]:
+    """Return every complete (_SUCCESS) Coinbase run directory, oldest first"""
+    product_dir = RAW_DIR / "coinbase" / product_id
     runs = sorted(
         run_dir
-        for run_dir in (RAW_DIR / "coinbase" / product_id).iterdir()
+        for run_dir in (product_dir.iterdir() if product_dir.exists() else [])
         if (run_dir / "_SUCCESS").exists()
     )
     if not runs:
         raise FileNotFoundError(f"No complete Coinbase runs found for product {product_id}")
-    return runs[-1]
+    return runs
 
 def load_tiingo(path: Path, symbol: str) -> pd.DataFrame:
     """Read one raw Tiingo file into common schema."""
@@ -85,15 +86,22 @@ def load_coinbase(run_dir: Path, product_id: str) -> pd.DataFrame:
     df["source"] = "coinbase"
     return df[COLUMNS]
 
+def load_all_coinbase(product_id: str) -> pd.DataFrame:
+    """Combine every complete run. Each incremental run adds new days; on overlap the newest wins."""
+    df = pd.concat(
+        [load_coinbase(run, product_id) for run in coinbase_runs(product_id)], ignore_index=True
+    )
+    return df.drop_duplicates(subset="date", keep="last", ignore_index=True)
+
 def load_all_raw(config: Config) -> pd.DataFrame:
     """Load the latest raw data for every configured symbol into one table."""
     frames = [load_tiingo(latest_tiingo_file(s), s) for s in config.tiingo_symbols]
-    frames += [load_coinbase(latest_coinbase_run(p), p) for p in config.coinbase_products]
+    frames += [load_all_coinbase(p) for p in config.coinbase_products]
     return pd.concat(frames, ignore_index=True)
 
 if __name__ == "__main__":
     nvda = load_tiingo(latest_tiingo_file("NVDA"), "NVDA")
-    btc = load_coinbase(latest_coinbase_run("BTC-USD"), "BTC-USD")
+    btc = load_all_coinbase("BTC-USD")
     df = pd.concat([nvda, btc], ignore_index=True)
 
     print(df.dtypes)

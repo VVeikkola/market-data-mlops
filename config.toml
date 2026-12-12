@@ -3,7 +3,7 @@
 
 [date_range]
 start_date = 2016-01-01
-end_date = 2025-12-31
+# There is no end_date: each run fetches up to yesterday (UTC), the newest completed day.
 
 [tiingo]
 symbols = ["NVDA"]

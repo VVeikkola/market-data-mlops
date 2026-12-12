@@ -4,7 +4,7 @@
 
 A learning-focused data pipeline that collects daily market data for a stock (NVIDIA) and a cryptocurrency (Bitcoin), validates it, and analyses what different holding periods would have returned historically.
 
-> **Status:** v1 pipeline works locally (extract → validate → transform → analyse) with one command, tests and CI. Next: daily incremental loading.
+> **Status:** v1 pipeline works locally (extract → validate → transform → analyse) with one command, daily incremental loading, tests and CI.
 
 ## Why this project exists
 
@@ -46,6 +46,7 @@ This is a **historical** analysis, not a forecast. Instead of a single number, i
 - **History:** 10 years, configurable. A 5-year holding period needs clearly more than 5 years of data: with exactly 5 years there would be zero possible start dates.
 - **Assets are configuration**, not code. Adding another stock or crypto should only require a config change.
 - **Why adjusted close:** stock splits change the share price without changing the value of an investment. NVIDIA's 10-for-1 split in June 2024 dropped the price from ~$1,200 to ~$120 overnight. Using the raw close, returns across the split would show a false crash. Bitcoin has no splits, so the plain close is used.
+- **Daily incremental loading:** each run fetches up to yesterday (UTC). Bitcoin fetches only the days after the newest stored day. NVIDIA always refetches its full history, because every split or dividend changes the adjusted close of all earlier days.
 - **Market data is not committed to this repository.** Only code is versioned; data is fetched by running the pipeline.
 
 ## Data quality

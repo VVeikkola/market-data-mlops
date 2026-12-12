@@ -61,6 +61,8 @@ def main() -> int:
         config.end_date,
     )
 
+    # Always the full history, never incremental: every split or dividend changes adj_close
+    # for all earlier days, so old and new files would not be on the same price scale.
     for symbol in config.tiingo_symbols:
         try:
             fetch_symbol(symbol, config.start_date, config.end_date, api_key)

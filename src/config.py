@@ -1,6 +1,6 @@
 import tomllib
 from dataclasses import dataclass
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 # Project root = the parent of the src/ directory this file lives in
@@ -35,23 +35,19 @@ def load_config(path: Path = CONFIG_PATH) -> Config:
 
     config = Config(
         start_date=raw["date_range"]["start_date"],
-        end_date=raw["date_range"]["end_date"],
+        # Only completed days are fetched, so the newest day is always yesterday (UTC)
+        end_date=datetime.now(UTC).date() - timedelta(days=1),
         tiingo_symbols=raw["tiingo"]["symbols"],
         coinbase_products=raw["coinbase"]["products"],
         max_abs_daily_return=raw["validation"]["max_abs_daily_return"],
         max_invalid_share=raw["validation"]["max_invalid_share"]
     )
 
-    if not isinstance(config.start_date, date) or not isinstance(config.end_date, date):
-        raise ValueError("start_date and end_date must be dates like 2024-01-01 (no quotes)")
+    if not isinstance(config.start_date, date):
+        raise ValueError("start_date must be a date like 2024-01-01 (no quotes)")
     if config.start_date > config.end_date:
-        raise ValueError(f"start_date {config.start_date} is after end_date {config.end_date}")
-
-    today_utc = datetime.now(UTC).date()
-    if config.end_date >= today_utc:
         raise ValueError(
-            f"end_date {config.end_date} must be before today ({today_utc} UTC): "
-            "only completed days are fetched"
+            f"start_date {config.start_date} must be before today: only completed days are fetched"
         )
 
     _validate_symbols(config.tiingo_symbols, "tiingo.symbols")
