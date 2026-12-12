@@ -4,7 +4,7 @@
 
 A learning-focused data pipeline that collects daily market data for a stock (NVIDIA) and a cryptocurrency (Bitcoin), validates it, and analyses what different holding periods would have returned historically.
 
-> **Status:** v1 pipeline works locally (extract → validate → transform → analyse), with tests and CI. Next: one pipeline command and daily incremental loading.
+> **Status:** v1 pipeline works locally (extract → validate → transform → analyse) with one command, tests and CI. Next: daily incremental loading.
 
 ## Why this project exists
 
@@ -107,6 +107,13 @@ cd market-data-mlops
 uv sync
 cp .env.example .env              # then put your Tiingo API key in .env
 
+uv run python src/pipeline.py            # all four steps below, stops at the first failure
+uv run python src/analyze.py NVDA 365    # holding-period returns for 365 days
+```
+
+To run or debug one step at a time:
+
+```bash
 uv run python src/extract_tiingo.py      # raw NVDA prices  → data/raw/
 uv run python src/extract_coinbase.py    # raw BTC-USD prices → data/raw/
 uv run python src/run_validation.py      # quarantine report, exit code 1 on dataset errors

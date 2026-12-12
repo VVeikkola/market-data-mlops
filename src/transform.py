@@ -26,7 +26,8 @@ def save_clean(clean: pd.DataFrame) -> None:
     clean.to_parquet(CLEAN_FILE, index=False)
 
 
-if __name__ == "__main__":
+def main() -> int:
+    """Validate the latest raw data and save the clean dataset. Return the process exit code."""
     setup_logging()
     config = load_config()
     result = validate_prices(load_all_raw(config), config)
@@ -34,11 +35,14 @@ if __name__ == "__main__":
     if result.errors:
         for error in result.errors:
             logger.error("%s", error)
-        sys.exit(1)
+        return 1
 
     clean = transform_prices(result.valid)
-    print(clean[clean["symbol"] == "NVDA"].head(10).to_string())
-    print()
     print(clean.groupby("symbol").size())
     save_clean(clean)
     logger.info("Saved %d clean rows to %s", len(clean), CLEAN_FILE.relative_to(PROJECT_ROOT))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
